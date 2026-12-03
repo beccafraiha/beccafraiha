@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca Viva – Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+/* VOICE: acolhedor, escolar, claro — um app que parece pronto para os alunos.
+   IDEA: a ficha de empréstimo da biblioteca virou um celular: carimbo de data vira contagem regressiva.
+   PICTURE: o próprio app num celular, grande, com lombadas de livros coloridas.
+   COLOUR and TYPE: tinta azul-petróleo escura, papel claro, coral para atraso, mostarda para "vence logo"; Domine + Nunito Sans.
+   LAYOUT: à esquerda o roteiro da demonstração e o simulador de datas; à direita o celular. Empilha abaixo de 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF1F0,#0F1A1F);--paper:light-dark(#FBFBF8,#16242B);--ink:light-dark(#18303A,#E6EEEC);--soft:light-dark(#4D6470,#A8BCC2);
+--line:light-dark(#D9E0DF,#2A3C44);--teal:light-dark(#1F6F78,#5CC1C9);--tealbg:light-dark(#E1EFEF,#163A3F);
+--coral:light-dark(#C2412F,#FF8A78);--coralbg:light-dark(#FBE5E1,#43231F);--sun:light-dark(#8A5A00,#F2C35B);--sunbg:light-dark(#FFF1D1,#3E321A);
+--ok:light-dark(#2F6B3A,#86D295);--okbg:light-dark(#E3F1E5,#1D3A23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Domine,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(24px,4vw,64px);align-items:start}
+.side h1{font-size:clamp(32px,4.4vw,48px);margin:6px 0 14px}
+.tag{font-size:14px;color:var(--teal);font-weight:800}
+.side p{color:var(--soft);max-width:60ch;margin:0 0 14px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:18px}
+.box h2{font-size:20px;margin-bottom:10px}
+.steps{margin:0;padding-left:20px;color:var(--soft)}.steps li{margin:4px 0}.steps b{color:var(--ink)}
+.sim{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sim output{font-weight:800;font-size:18px;min-width:12ch}
+input[type=range]{flex:1 1 200px;accent-color:var(--teal);height:44px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700}
+.chip:hover{border-color:var(--teal)}
+.small{font-size:13px;color:var(--soft);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+/* phone */
+.phone{position:sticky;top:20px;width:100%;max-width:400px;margin:0 auto;background:#0B1418;border-radius:44px;padding:12px;box-shadow:0 30px 60px -20px rgba(10,30,40,.45),inset 0 0 0 2px #2b3a40}
+.screen{position:relative;background:var(--paper);border-radius:34px;overflow:hidden;height:min(780px,calc(100vh - 64px));min-height:600px;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:12px 26px 4px;font-size:13px;font-weight:800}
+.notch{position:absolute;top:8px;left:50%;translate:-50% 0;width:96px;height:26px;border-radius:20px;background:#0B1418}
+.appbar{padding:8px 20px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.appbar h2{font-size:22px}
+.bell{position:relative;border:0;background:var(--tealbg);width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.bell i{position:absolute;top:4px;right:4px;background:var(--coral);color:#fff;font-style:normal;font-size:11px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.body{flex:1;overflow-y:auto;padding:4px 18px 18px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--paper)}
+.tabs button{border:0;background:none;padding:8px 2px 12px;font-size:12px;font-weight:700;color:var(--soft);display:grid;justify-items:center;gap:2px;min-height:56px}
+.tabs button[aria-current=page]{color:var(--teal)}
+.tabs svg,.bell svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:absolute;left:12px;right:12px;top:44px;z-index:5;background:var(--ink);color:var(--paper);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 12px 30px rgba(0,0,0,.3);transition:translate .4s,opacity .4s}
+.toast.hide{translate:0 -140%;opacity:0;pointer-events:none}
+.toast b{display:block;font-size:14px}.toast span{font-size:13px;opacity:.85}
+.toast .ico{width:34px;height:34px;flex:none;border-radius:9px;background:var(--teal);display:grid;place-items:center;font-family:Domine,serif;color:#fff;font-weight:700}
+/* login */
+.login{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 26px;gap:12px;background:linear-gradient(180deg,var(--tealbg),var(--paper) 55%)}
+.shelf{display:flex;align-items:flex-end;gap:5px;height:96px;margin-bottom:6px}
+.shelf span{width:22px;border-radius:4px 4px 2px 2px;box-shadow:inset -4px 0 0 rgba(0,0,0,.15)}
+.login h1{font-size:32px}
+.login p{margin:0 0 6px;color:var(--soft)}
+label{font-size:14px;font-weight:700;display:grid;gap:4px}
+input[type=text],input[type=password],input[type=search],select{font-size:16px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:10px;min-height:40px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--teal)}
+.btn{border:0;border-radius:12px;background:var(--teal);color:#fff;font-weight:800;min-height:46px;padding:0 16px}
+:root .btn{color:light-dark(#fff,#0F1A1F)}
+.btn.ghost{background:var(--tealbg);color:var(--teal)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* cards */
+.hello{font-size:15px;color:var(--soft);margin:0 0 10px}
+.alert{border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:2px}
+.alert b{font-size:16px}.alert span{font-size:14px}
+.st-late{background:var(--coralbg);color:var(--coral)}.st-today{background:var(--coralbg);color:var(--coral)}
+.st-soon{background:var(--sunbg);color:var(--sun)}.st-ok{background:var(--okbg);color:var(--ok)}
+.sec{font-family:Domine,serif;font-size:17px;margin:16px 0 8px}
+.loan{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--paper)}
+.cover{width:52px;height:74px;border-radius:4px 7px 7px 4px;display:flex;align-items:flex-end;padding:5px;color:#fff;font-size:8px;font-weight:800;line-height:1.1;box-shadow:inset 5px 0 0 rgba(0,0,0,.18)}
+.loan h3{font-size:15px;line-height:1.25}.loan .au{font-size:13px;color:var(--soft)}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;margin-top:6px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row .btn{min-height:38px;font-size:14px;padding:0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.book{border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:6px;background:var(--paper)}
+.book .cover{width:100%;height:120px;font-size:12px;padding:8px}
+.book h3{font-size:14px;line-height:1.25}
+.book .au{font-size:12px;color:var(--soft)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px}
+.filters button{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;min-height:36px}
+.filters button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--paper)}
+.notif{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.notif .dot{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.notif b{display:block;font-size:15px}.notif span{font-size:14px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.stats div{border-radius:14px;padding:10px;background:var(--tealbg)}
+.stats b{display:block;font-family:Domine,serif;font-size:24px}.stats span{font-size:12px}
+.empty{color:var(--soft);text-align:center;padding:30px 10px}
+.sheet{position:absolute;inset:0;background:rgba(10,20,25,.5);display:flex;align-items:flex-end;z-index:6}
+.sheet>div{background:var(--paper);width:100%;border-radius:24px 24px 0 0;padding:20px;display:grid;gap:10px}
+.sheet h3{font-size:20px}.sheet p{margin:0;color:var(--soft);font-size:15px}
+.note{font-size:13px;color:var(--soft);text-align:center;margin-top:8px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{position:static}.side{order:0}}
+@media(max-width:440px){.phone{padding:6px;border-radius:30px}.screen{border-radius:26px;height:720px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="side">
+<div class="tag">Projeto Biblioteca Viva · protótipo inicial do aplicativo</div>
+<h1>O aplicativo da biblioteca, para consultar o acervo e nunca esquecer de devolver</h1>
+<p>Este é um protótipo navegável: mostra como o aplicativo vai funcionar antes de ser programado. Os dados são fictícios e nada é salvo — ao recarregar a página, tudo volta ao início.</p>
+
+<div class="box">
+<h2>Roteiro para a demonstração</h2>
+<ol class="steps">
+<li><b>Login:</b> entre como Aluno (dados já preenchidos).</li>
+<li><b>Início:</b> veja o aviso de devolução e o resumo dos empréstimos.</li>
+<li><b>Acervo:</b> pesquise um livro e solicite o empréstimo.</li>
+<li><b>Empréstimos:</b> confira prazos, renove ou veja o atraso.</li>
+<li><b>Avisos:</b> notificações de “faltam 2 dias”, “amanhã”, “hoje” e “em atraso”.</li>
+<li>Saia e entre como <b>Bibliotecário</b> para ver o painel de atrasos e registrar devoluções.</li>
+</ol>
+</div>
+
+<div class="box">
+<h2>Simular a passagem dos dias</h2>
+<div class="sim">
+<input type="range" id="days" min="0" max="10" value="0" aria-label="Dias simulados">
+<output id="daysOut">Hoje</output>
+</div>
+<div class="legend">
+<button class="chip" data-d="0">Hoje</button>
+<button class="chip" data-d="1">+1 dia</button>
+<button class="chip" data-d="2">+2 dias</button>
+<button class="chip" data-d="5">+5 dias</button>
+</div>
+<p class="small">Avance os dias e veja os avisos mudarem: “vence em 2 dias” → “amanhã” → “hoje” → “em atraso”.</p>
+</div>
+
+<div class="box">
+<h2>Regras usadas no protótipo</h2>
+<ol class="steps">
+<li>Prazo de empréstimo: <b>14 dias</b>.</li>
+<li>Até <b>3 livros</b> ao mesmo tempo por aluno.</li>
+<li>Uma renovação de <b>+7 dias</b>, se não estiver em atraso.</li>
+<li>Avisos automáticos a <b>2 dias</b>, <b>1 dia</b> e <b>no dia</b> da devolução; depois, aviso diário de atraso.</li>
+</ol>
+<p class="small">Regras de exemplo, a definir com a equipe da biblioteca.</p>
+</div>
+</section>
+
+<div class="phone" aria-label="Protótipo do aplicativo">
+<div class="screen" id="screen">
+<div class="notch"></div>
+<div class="status"><span id="clock">9:41</span><span>4G ▮▮▮</span></div>
+<div class="toast hide" id="toast" role="status"><div class="ico">B</div><div><b id="tT"></b><span id="tB"></span></div></div>
+<div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+</div>
+</div>
+</main>
+
+<script>
+{
+const DAY=864e5;
+const base=new Date();base.setHours(12,0,0,0);
+let offset=0;
+const today=()=>new Date(base.getTime()+offset*DAY);
+const addDays=(d,n)=>new Date(d.getTime()+n*DAY);
+const fmt=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+const diff=d=>Math.round((d-today())/DAY);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const books=[
+{id:1,t:'Dom Casmurro',a:'Machado de Assis',g:'Clássicos',c:'#1F6F78',q:3},
+{id:2,t:'Vidas Secas',a:'Graciliano Ramos',g:'Clássicos',c:'#A0522D',q:2},
+{id:3,t:'Quarto de Despejo',a:'Carolina Maria de Jesus',g:'Sociedade',c:'#6B4C9A',q:2},
+{id:4,t:'Capitães da Areia',a:'Jorge Amado',g:'Clássicos',c:'#B23A48',q:1},
+{id:5,t:'A Hora da Estrela',a:'Clarice Lispector',g:'Contemporâneos',c:'#2E5E8C',q:2},
+{id:6,t:'Torto Arado',a:'Itamar Vieira Junior',g:'Contemporâneos',c:'#8A6A12',q:1},
+{id:7,t:'O Cortiço',a:'Aluísio Azevedo',g:'Clássicos',c:'#3F7F4F',q:2},
+{id:8,t:'O Mundo de Sofia',a:'Jostein Gaarder',g:'Filosofia',c:'#C0612B',q:1},
+{id:9,t:'Uma Breve História do Tempo',a:'Stephen Hawking',g:'Ciências',c:'#24425E',q:1},
+{id:10,t:'Memórias Póstumas de Brás Cubas',a:'Machado de Assis',g:'Clássicos',c:'#5A3E36',q:2},
+{id:11,t:'O Auto da Compadecida',a:'Ariano Suassuna',g:'Teatro',c:'#C08A1E',q:2},
+{id:12,t:'Eu Sou Malala',a:'Malala Yousafzai',g:'Sociedade',c:'#7A2E5C',q:1}
+];
+const B=id=>books.find(b=>b.id===id);
+const ME='Ana Clara Souza';
+let loans=[];
+function reset(){
+ const t=new Date(base);
+ loans=[
+ {id:1,b:1,who:ME,cls:'2º A',due:addDays(t,2),ren:false},
+ {id:2,b:3,who:ME,cls:'2º A',due:addDays(t,9),ren:false},
+ {id:3,b:4,who:'João Pedro Lima',cls:'1º B',due:addDays(t,-3),ren:false},
+ {id:4,b:6,who:'Mariana Alves',cls:'3º A',due:addDays(t,0),ren:false},
+ {id:5,b:8,who:'Lucas Ferreira',cls:'9º ano',due:addDays(t,1),ren:true},
+ {id:6,b:2,who:'Beatriz Rocha',cls:'2º B',due:addDays(t,-6),ren:false}
+ ];
+}
+reset();
+let nid=10;
+let state={user:null,role:'aluno',tab:'inicio',q:'',g:'Todos',sheet:null};
+
+function status(l){
+ const d=diff(l.due);
+ if(d<0)return{k:'late',p:`Em atraso há ${-d} dia${d<-1?'s':''}`,m:`Devolva “${B(l.b).t}” o quanto antes. O prazo terminou em ${fmt(l.due)}.`};
+ if(d===0)return{k:'today',p:'Devolver hoje',m:`Hoje é o último dia para devolver “${B(l.b).t}”.`};
+ if(d===1)return{k:'soon',p:'Devolver amanhã',m:`Falta 1 dia: devolva “${B(l.b).t}” amanhã (${fmt(l.due)}).`};
+ if(d===2)return{k:'soon',p:'Devolver em 2 dias',m:`Faltam 2 dias para devolver “${B(l.b).t}” (${fmt(l.due)}).`};
+ return{k:'ok',p:`Em dia · faltam ${d} dias`,m:''};
+}
+const avail=b=>b.q-loans.filter(l=>l.b===b.id).length;
+const mine=()=>loans.filter(l=>l.who===ME);
+const notes=list=>list.map(l=>({l,s:status(l)})).filter(x=>x.s.k!=='ok').sort((a,b)=>a.l.due-b.l.due);
+
+const ic={
+home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+book:'<svg viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>',
+loan:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>',
+bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
+panel:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
+};
+const cover=b=>`<div class="cover" style="background:${b.c}">${esc(b.t)}</div>`;
+const pill=s=>`<span class="pill st-${s.k}">${esc(s.p)}</span>`;
+
+function loanCard(l,admin){
+ const b=B(l.b),s=status(l);
+ const canRen=!admin&&!l.ren&&s.k!=='late';
+ return `<div class="loan">${cover(b)}<div><h3>${esc(b.t)}</h3><div class="au">${admin?esc(l.who)+' · '+esc(l.cls):esc(b.a)}</div>
+ <div class="au">Devolução: ${fmt(l.due)}${l.ren?' · renovado':''}</div>${pill(s)}
+ <div class="row">${admin?`<button class="btn" data-ret="${l.id}">Registrar devolução</button>${s.k==='late'?`<button class="btn ghost" data-warn="${l.id}">Enviar lembrete</button>`:''}`:
+ canRen?`<button class="btn ghost" data-ren="${l.id}">Renovar +7 dias</button>`:''}</div></div></div>`;
+}
+
+function viewLogin(){
+ const cols=['#1F6F78','#C0612B','#6B4C9A','#3F7F4F','#B23A48','#C08A1E','#2E5E8C','#5A3E36','#1F6F78'];
+ const hs=[70,88,62,96,74,84,58,90,76];
+ return `<form class="login" id="loginForm">
+ <div class="shelf" aria-hidden="true">${cols.map((c,i)=>`<span style="background:${c};height:${hs[i]}px"></span>`).join('')}</div>
+ <h1>Biblioteca Viva</h1><p>Entre para consultar o acervo e acompanhar seus empréstimos.</p>
+ <div class="seg" role="group" aria-label="Perfil">
+ <button type="button" data-role="aluno" aria-pressed="${state.role==='aluno'}">Aluno</button>
+ <button type="button" data-role="bib" aria-pressed="${state.role==='bib'}">Bibliotecário</button></div>
+ <label>${state.role==='aluno'?'Matrícula':'Usuário'}<input type="text" id="lu" value="${state.role==='aluno'?'2026014':'lucilene.ledesma'}" autocomplete="off"></label>
+ <label>Senha<input type="password" id="lp" value="123456"></label>
+ <button class="btn" type="submit">Entrar</button>
+ <p class="note">Esqueci minha senha · Primeiro acesso</p></form>`;
+}
+
+function shell(title,body){
+ const n=state.role==='aluno'?notes(mine()).length:notes(loans).filter(x=>x.s.k==='late').length;
+ const tabs=state.role==='aluno'?[['inicio','Início','home'],['acervo','Acervo','book'],['emprestimos','Empréstimos','loan'],['avisos','Avisos','bell']]
+ :[['painel','Painel','panel'],['acervo','Acervo','book'],['emprestimos','Empréstimos','loan'],['avisos','Avisos','bell']];
+ return `<div class="appbar"><h2>${esc(title)}</h2><div style="display:flex;gap:8px;align-items:center"><button class="chip" id="logout" style="min-height:44px;padding:4px 14px;font-size:14px">Sair</button><button class="bell" data-tab="avisos" aria-label="Avisos (${n})">${ic.bell}${n?`<i>${n}</i>`:''}</button></div></div>
+ <div class="body" id="body">${body}</div>
+ <nav class="tabs">${tabs.map(([k,l,i])=>`<button data-tab="${k}" ${state.tab===k?'aria-current="page"':''}>${ic[i]}${l}</button>`).join('')}</nav>`;
+}
+
+function viewInicio(){
+ const m=mine(),ns=notes(m),top=ns[0];
+ return `<p class="hello">Olá, ${esc(ME.split(' ')[0])}! Você tem ${m.length} livro${m.length!==1?'s':''} emprestado${m.length!==1?'s':''}.</p>
+ ${top?`<div class="alert st-${top.s.k}"><b>${esc(top.s.p)}</b><span>${esc(top.s.m)}</span></div>`:`<div class="alert st-ok"><b>Tudo em dia</b><span>Nenhuma devolução nos próximos 2 dias.</span></div>`}
+ <div class="sec">Meus empréstimos</div>${m.length?m.sort((a,b)=>a.due-b.due).map(l=>loanCard(l)).join(''):'<p class="empty">Você ainda não tem livros emprestados.</p>'}
+ <div class="sec">Sugestões do clube de leitura</div>
+ <div class="grid">${[6,11].map(id=>bookCard(B(id))).join('')}</div>`;
+}
+
+function bookCard(b){
+ const a=avail(b),has=mine().some(l=>l.b===b.id);
+ const admin=state.role==='bib';
+ return `<div class="book">${cover(b)}<h3>${esc(b.t)}</h3><div class="au">${esc(b.a)} · ${esc(b.g)}</div>
+ <span class="pill ${a>0?'st-ok':'st-late'}">${a>0?`${a} disponíve${a>1?'is':'l'}`:'Todos emprestados'}</span>
+ ${admin?'':has?'<button class="btn ghost" disabled>Com você</button>':a>0?`<button class="btn" data-req="${b.id}">Emprestar</button>`:`<button class="btn ghost" data-res="${b.id}">Reservar</button>`}</div>`;
+}
+
+function viewAcervo(){
+ const gs=['Todos',...new Set(books.map(b=>b.g))];
+ const q=state.q.toLowerCase();
+ const list=books.filter(b=>(state.g==='Todos'||b.g===state.g)&&(b.t+' '+b.a).toLowerCase().includes(q));
+ return `<input type="search" id="q" placeholder="Buscar por título ou autor" value="${esc(state.q)}" aria-label="Buscar no acervo">
+ <div class="filters">${gs.map(g=>`<button data-g="${esc(g)}" aria-pressed="${state.g===g}">${esc(g)}</button>`).join('')}</div>
+ <div class="grid">${list.map(bookCard).join('')||'<p class="empty">Nenhum livro encontrado.</p>'}</div>`;
+}
+
+function viewEmprestimos(){
+ const admin=state.role==='bib';
+ const list=(admin?loans:mine()).slice().sort((a,b)=>a.due-b.due);
+ return (admin?'<p class="hello">Todos os empréstimos, do prazo mais antigo ao mais novo.</p>':'<p class="hello">Prazo de 14 dias · até 3 livros · uma renovação de +7 dias.</p>')+
+ (list.map(l=>loanCard(l,admin)).join('')||'<p class="empty">Nenhum empréstimo ativo.</p>');
+}
+
+function viewAvisos(){
+ const admin=state.role==='bib';
+ const ns=notes(admin?loans:mine());
+ const col={late:'var(--coral)',today:'var(--coral)',soon:'var(--sun)'};
+ return ns.length?ns.map(({l,s})=>`<div class="notif"><span class="dot" style="background:${col[s.k]}"></span><div><b>${esc(s.p)}${admin?' · '+esc(l.who):''}</b><span>${esc(s.m)}</span></div></div>`).join('')
+ :'<p class="empty">Nenhum aviso. Todas as devoluções estão em dia.</p>';
+}
+
+function viewPainel(){
+ const ns=notes(loans),late=ns.filter(x=>x.s.k==='late');
+ return `<p class="hello">Bom dia, Profa. Lucilene.</p>
+ <div class="stats"><div><b>${loans.length}</b><span>Empréstimos ativos</span></div><div style="background:var(--coralbg);color:var(--coral)"><b>${late.length}</b><span>Em atraso</span></div><div style="background:var(--sunbg);color:var(--sun)"><b>${ns.length-late.length}</b><span>Vencem até 2 dias</span></div></div>
+ <div class="sec">Em atraso</div>${late.map(x=>loanCard(x.l,true)).join('')||'<p class="empty">Nenhum atraso.</p>'}
+ <div class="sec">Vencem em breve</div>${ns.filter(x=>x.s.k!=='late').map(x=>loanCard(x.l,true)).join('')||'<p class="empty">Nada para os próximos 2 dias.</p>'}`;
+}
+
+function sheet(){
+ const s=state.sheet;if(!s)return'';
+ return `<div class="sheet" id="sheet"><div><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p>${s.ok?`<button class="btn" id="sOk">${esc(s.ok)}</button>`:''}<button class="btn ghost" id="sNo">${s.ok?'Cancelar':'Fechar'}</button></div></div>`;
+}
+
+const app=document.getElementById('app');
+function render(){
+ const sc=document.getElementById('body')?.scrollTop||0;
+ if(!state.user){app.innerHTML=viewLogin();return;}
+ const v={inicio:['Início',viewInicio],acervo:['Acervo',viewAcervo],emprestimos:['Empréstimos',viewEmprestimos],avisos:['Avisos',viewAvisos],painel:['Painel da biblioteca',viewPainel]}[state.tab];
+ app.innerHTML=shell(v[0],v[1]())+sheet();
+ const bd=document.getElementById('body');if(bd)bd.scrollTop=sc;
+}
+
+let tt;
+function toast(t,b){
+ document.getElementById('tT').textContent=t;document.getElementById('tB').textContent=b;
+ const el=document.getElementById('toast');el.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>el.classList.add('hide'),4200);
+}
+function pushTop(){
+ if(!state.user)return;
+ const ns=notes(state.role==='aluno'?mine():loans);
+ if(state.role==='aluno'&&ns[0])toast('Biblioteca Viva · '+ns[0].s.p,ns[0].s.m);
+ if(state.role==='bib'){const l=ns.filter(x=>x.s.k==='late').length;if(l)toast('Biblioteca Viva',`${l} empréstimo${l>1?'s':''} em atraso hoje.`);}
+}
+
+app.addEventListener('submit',e=>{e.preventDefault();state.user=state.role==='aluno'?ME:'Lucilene';state.tab=state.role==='aluno'?'inicio':'painel';render();setTimeout(pushTop,500);});
+app.addEventListener('input',e=>{if(e.target.id==='q'){state.q=e.target.value;const p=e.target.selectionStart;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(p,p);}});
+app.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const d=t.dataset;
+ if(d.role){state.role=d.role;render();return;}
+ if(t.id==='logout'){state.user=null;state.sheet=null;render();return;}
+ if(d.tab){state.tab=d.tab;render();document.getElementById('body').scrollTop=0;return;}
+ if(d.g){state.g=d.g;render();return;}
+ if(t.id==='sNo'){state.sheet=null;render();return;}
+ if(t.id==='sOk'){state.sheet.act();state.sheet=null;render();return;}
+ if(d.req){
+  const b=B(+d.req);
+  if(mine().length>=3){state.sheet={h:'Limite atingido',p:'Você já está com 3 livros. Devolva um para pegar outro.'};render();return;}
+  const due=addDays(today(),14);
+  state.sheet={h:'Confirmar empréstimo',p:`“${b.t}” — retire no balcão da biblioteca. Devolução até ${fmt(due)} (14 dias).`,ok:'Confirmar',act:()=>{loans.push({id:nid++,b:b.id,who:ME,cls:'2º A',due,ren:false});toast('Empréstimo registrado',`Devolva “${b.t}” até ${fmt(due)}. Avisaremos 2 dias antes.`);}};
+  render();return;}
+ if(d.res){const b=B(+d.res);state.sheet={h:'Reserva feita',p:`Você entrou na fila de “${b.t}”. Avisaremos quando um exemplar for devolvido.`};render();return;}
+ if(d.ren){const l=loans.find(x=>x.id===+d.ren);l.due=addDays(l.due,7);l.ren=true;toast('Renovado',`Nova data de devolução: ${fmt(l.due)}.`);render();return;}
+ if(d.ret){const l=loans.find(x=>x.id===+d.ret);loans=loans.filter(x=>x!==l);toast('Devolução registrada',`“${B(l.b).t}” voltou ao acervo.`);render();return;}
+ if(d.warn){const l=loans.find(x=>x.id===+d.warn);toast('Lembrete enviado',`${l.who} recebeu um aviso no aplicativo.`);return;}
+});
+
+const rng=document.getElementById('days'),out=document.getElementById('daysOut');
+function setDays(n){offset=n;rng.value=n;out.textContent=n===0?'Hoje · '+fmt(today()):`+${n} dia${n>1?'s':''} · ${fmt(today())}`;render();pushTop();}
+rng.addEventListener('input',()=>setDays(+rng.value));
+document.querySelectorAll('.chip[data-d]').forEach(b=>b.addEventListener('click',()=>setDays(+b.dataset.d)));
+const ck=()=>{const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+ck();setInterval(ck,30000);
+setDays(0);
+}
+</script>
+</body>
+</html>
